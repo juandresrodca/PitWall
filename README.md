@@ -84,7 +84,7 @@ The video usually runs 20–60 seconds behind the timing feed. Set the delay in 
 
 ### Replay
 
-Any completed session in Formula 1's archive can be replayed at 1–30× with seeking: pick the season, Grand Prix and session in the controls drawer. It is the quickest way to try PitWall between race weekends, and a session replays with full positions and telemetry. Downloading one needs a connected F1 TV account (the archive moved behind the paywall in October 2026); sessions already downloaded stay in `%LOCALAPPDATA%\PitWallrchive` and replay offline.
+Any completed session in Formula 1's archive can be replayed at 1–30× with seeking: pick the season, Grand Prix and session in the controls drawer. It is the quickest way to try PitWall between race weekends, and a session replays with full positions and telemetry. Downloading one needs a connected F1 TV account (the archive moved behind the paywall in October 2026); sessions already downloaded stay in `%LOCALAPPDATA%\PitWall\archive` and replay offline.
 
 ## Architecture
 
@@ -122,7 +122,7 @@ thrown away.
 To cut a release: bump `<Version>` in `Directory.Build.props`, add a `CHANGELOG.md` section, then
 
 ```powershell
-git tag v0.2.2 && git push origin v0.2.2
+git tag v0.2.4; git push origin v0.2.4
 ```
 
 The release workflow builds the dashboard, runs the tests, publishes the exe and attaches it with

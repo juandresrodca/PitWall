@@ -53,23 +53,42 @@ public sealed class ArchiveClient(HttpClient http, TokenStore tokens, PitWallOpt
         return response;
     }
 
-    public async Task<IReadOnlyList<ArchiveSession>> GetSeasonAsync(int year, CancellationToken cancellation)
+    public async Task<IReadOnlyList<ArchiveSession>> GetSeasonAsync(int year, CancellationToken cancellation) =>
+        await TryGetSeasonAsync(year, cancellation) ?? [];
+
+    /// <summary>
+    /// The season's sessions, or null when the index could not be fetched (offline, signed out,
+    /// refused) and nothing is cached. An empty list means the season really has no sessions.
+    /// </summary>
+    public async Task<IReadOnlyList<ArchiveSession>?> TryGetSeasonAsync(int year, CancellationToken cancellation)
     {
         if (_seasons.TryGetValue(year, out var cached) && DateTimeOffset.UtcNow - cached.Fetched < TimeSpan.FromMinutes(10))
         {
             return cached.Sessions;
         }
 
-        using var response = await GetAsync($"{BaseUrl}{year}/Index.json", cancellation);
-        if (!response.IsSuccessStatusCode)
+        try
         {
-            return cached.Sessions ?? [];
-        }
+            using var response = await GetAsync($"{BaseUrl}{year}/Index.json", cancellation);
+            if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden && year > DateTime.UtcNow.Year)
+            {
+                return []; // Next season's index does not exist yet.
+            }
+            if (!response.IsSuccessStatusCode)
+            {
+                return cached.Sessions;
+            }
 
-        var text = (await response.Content.ReadAsStringAsync(cancellation)).TrimStart('﻿');
-        var sessions = ParseSeason(JsonNode.Parse(text));
-        _seasons[year] = (DateTimeOffset.UtcNow, sessions);
-        return sessions;
+            var text = (await response.Content.ReadAsStringAsync(cancellation)).TrimStart('﻿');
+            var sessions = ParseSeason(JsonNode.Parse(text));
+            _seasons[year] = (DateTimeOffset.UtcNow, sessions);
+            return sessions;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException
+                                   && !cancellation.IsCancellationRequested)
+        {
+            return cached.Sessions;
+        }
     }
 
     internal static IReadOnlyList<ArchiveSession> ParseSeason(JsonNode? index)
@@ -117,7 +136,14 @@ public sealed class ArchiveClient(HttpClient http, TokenStore tokens, PitWallOpt
     }
 
     /// <summary>Downloads (or reads from cache) one topic stream of an archived session.</summary>
-    public async Task<IReadOnlyList<StreamLine>> GetStreamAsync(string sessionPath, string topic, CancellationToken cancellation)
+    public async Task<IReadOnlyList<StreamLine>> GetStreamAsync(string sessionPath, string topic, CancellationToken cancellation) =>
+        await TryGetStreamAsync(sessionPath, topic, cancellation) ?? [];
+
+    /// <summary>
+    /// One topic stream of an archived session: empty when Formula 1 has no such file, null when
+    /// it could not be downloaded right now (worth trying again).
+    /// </summary>
+    public async Task<IReadOnlyList<StreamLine>?> TryGetStreamAsync(string sessionPath, string topic, CancellationToken cancellation)
     {
         var cacheFile = CachePath(sessionPath, topic);
         string text;
@@ -128,9 +154,13 @@ public sealed class ArchiveClient(HttpClient http, TokenStore tokens, PitWallOpt
         else
         {
             using var response = await GetAsync($"{BaseUrl}{sessionPath}{topic}.jsonStream", cancellation);
+            if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
+            {
+                return []; // The archive answers 403 or 404 for files it does not have.
+            }
             if (!response.IsSuccessStatusCode)
             {
-                return [];
+                return null;
             }
             text = await response.Content.ReadAsStringAsync(cancellation);
             if (await IsFinishedAsync(sessionPath, cancellation))

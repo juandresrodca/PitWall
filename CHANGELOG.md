@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.4 — 2026-11-28
+
+- **The track map recovers from a failed download.** If the archive could not be reached when
+  a circuit's outline was first built (network not up yet after the laptop wakes, a slow
+  answer, a timeout), PitWall treated it as "Formula 1 has nothing for this circuit" and did
+  not look again for 15 minutes, with the panel saying so. Seen at Lusail during qualifying.
+  A failed download is now retried after 15 seconds, backing off to 5 minutes, and the panel
+  keeps saying it is drawing the circuit. Only an archive that really has no sessions for the
+  circuit waits 15 minutes.
+- One archived session failing to download no longer stops the build: it tries the next one,
+  up to six, across this season and the two before.
+- **PitWall writes a log**: `%LOCALAPPDATA%\PitWall\logs\pitwall.log`, with the previous run
+  kept as `pitwall.old.log`. The desktop app has no console, so problems like this one left
+  nothing to look at. It never contains the F1 TV token.
+- Server tests for the track map: a build, a failed download that recovers, and a circuit with
+  no archived sessions.
+
 ## 0.2.3 — 2026-10-25
 
 - `PitWall.exe --update` installs the newest release from the command line, for headless setups

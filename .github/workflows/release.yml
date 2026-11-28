@@ -55,7 +55,10 @@ jobs:
           npm run build
 
       - name: Test
-        run: dotnet test --project tests/PitWall.Core.Tests -c Release
+        run: |
+          dotnet test --project tests/PitWall.Core.Tests -c Release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet test --project tests/PitWall.Server.Tests -c Release
 
       - name: Publish PitWall.exe
         run: dotnet publish src/PitWall.Desktop -c Release -r win-x64 -o dist

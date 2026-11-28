@@ -53,6 +53,7 @@ public sealed class PitWallServer : IAsyncDisposable
         });
         builder.Logging.ClearProviders();
         builder.Logging.AddSimpleConsole(o => o.SingleLine = true);
+        builder.Logging.AddProvider(new FileLoggerProvider(options.DataDirectory));
         builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
         builder.Logging.AddFilter("Microsoft.AspNetCore.Http.Connections.Client", LogLevel.Warning);
         builder.Logging.AddFilter("System.Net.Http.HttpClient", LogLevel.Warning);
@@ -84,6 +85,7 @@ public sealed class PitWallServer : IAsyncDisposable
         builder.Services.AddSingleton<LiveTimingSource>();
         builder.Services.AddSingleton<ReplaySource>();
         builder.Services.AddSingleton<SourceManager>();
+        builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<TrackMapService>();
         builder.Services.AddSingleton<ScheduleService>();
         builder.Services.AddSingleton<NewsService>();

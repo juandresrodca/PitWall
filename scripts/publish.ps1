@@ -38,8 +38,10 @@ try {
 
     if (-not $SkipTests) {
         Write-Host '==> Running tests' -ForegroundColor Cyan
-        dotnet test --project tests/PitWall.Core.Tests -c Release
-        if ($LASTEXITCODE) { throw 'Tests failed' }
+        foreach ($project in 'tests/PitWall.Core.Tests', 'tests/PitWall.Server.Tests') {
+            dotnet test --project $project -c Release
+            if ($LASTEXITCODE) { throw 'Tests failed' }
+        }
     }
 
     Write-Host "==> Publishing PitWall.exe ($Runtime)" -ForegroundColor Cyan

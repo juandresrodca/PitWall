@@ -108,6 +108,10 @@ Windows may show **"Windows protected your PC"** the first time, because the exe
 | Update says *not available here* | You are running a development build, not a released `PitWall.exe`. |
 | Update cannot write the file | Move `PitWall.exe` somewhere your account owns, such as `%LOCALAPPDATA%\Programs\PitWall` (`scripts\install.ps1` does this). |
 | Port 5320 in use | PitWall picks the next free port automatically; for `--headless`, pass `--port`. |
+| Track map stays empty | It keeps retrying by itself. If it is still empty after a few minutes, look in `%LOCALAPPDATA%\PitWall\logs\pitwall.log` for lines from `TrackMapService`. |
+
+Every run writes `%LOCALAPPDATA%\PitWall\logs\pitwall.log` (the run before is `pitwall.old.log`). It is the first
+place to look when something goes wrong, and it never contains your F1 TV token.
 
 Settings, caches and the sealed F1 TV token live in `%LOCALAPPDATA%\PitWall`. Sign out from the pop-up or the
 tray to delete the token. To uninstall: `powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Uninstall`.
